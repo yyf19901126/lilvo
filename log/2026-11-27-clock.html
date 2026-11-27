@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A clock that keeps running — lilvo DS Micro build log</title><meta name="description" content="The RevE.1 board booted on the first try and brought a clock that keeps time while the console is off. Update 88 puts the time on the home screen and lets you set it from the web page."><link rel="icon" href="../images/lilvo.svg"><link rel="stylesheet" href="../style.css"></head><body><nav><div class="wrap"><a class="brand" href="../index.html"><img src="../images/lilvo.svg" alt="lilvo"><span>DS Micro</span></a><button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+<ul><li><a href="../index.html#device">Device</a></li><li><a href="../index.html#system">System</a></li><li><a href="../index.html#themes">Themes</a></li><li><a href="../log.html" class="on">Build log</a></li><li><a href="../index.html#follow">Follow</a></li></ul></div></nav>
+<main class="article"><div class="crumbs"><a href="../log.html">Build log</a> / Nov 24 – 27, 2026</div>
+<h1>A clock that keeps running</h1><div class="meta"><span>Nov 24 – 27, 2026</span><span class="chip hw">hardware</span><span class="chip sw">software</span></div>
+
+<p class="intro">Two things came together this week: the new RevE.1 main board, and lilvo update 88. Together they give DS Micro something small that I really missed: a clock that is simply right.</p>
+<h2>RevE.1 booted first time</h2>
+<p>The RevE.1 boards arrived on Nov 24. After the <a href="2026-11-11-revd8-boards.html">RevD.8 boards</a> that wouldn't start until the main chip was re-soldered, this is the first 6-layer board that came back from the factory and simply worked. The soldering fix did its job.</p>
+<p>It also uses the cheaper T113-S3 chip with 128 MB of memory, the one I'd want for production. The only thing it needed was a start-up setting telling the system how much memory there is.</p>
+<h2>A clock with its own power</h2>
+<p>The older boards had a clock too, but it lost power whenever the console was off. So the system had to guess the time from when it was last running, and every time you turned it off, it fell behind.</p>
+<p>On RevE.1 the clock has its own tiny supply from the power chip, which stays on even when the console is off, plus its own crystal. It keeps running while the lid is closed, as long as the battery or USB is connected. The extra drain while off is around 10 µA, which is nothing.</p>
+<h2>The time on the home screen</h2>
+<figure class="narrow center"><img class="px" src="../images/ui-clock-home.png" alt="The home screen with the time shown at the top centre of the top screen"><figcaption>The time sits at the top of the top screen, between the logo and the battery.</figcaption></figure>
+<p>It's in the shared status bar, so every theme shows it, and so do the settings, battery and other system pages. It's hidden inside games, and it stays hidden until the clock has been set at least once, so you never see a time from 1970.</p>
+<figure><img class="px" src="../images/ui-clock-themes.png" alt="The top screen in four themes, each with the time at the top"><figcaption>LILVO, NEON, DMG and Paper.</figcaption></figure>
+<h2>Setting it from the web page</h2>
+<p>There's no internet on the console, so the easiest source of the right time is the computer you plug it into. The web game manager has a new <strong>Settings</strong> page with a Clock card.</p>
+<figure><img src="../images/web-clock.jpg" alt="The Settings page of the web game manager: the console time and the computer time side by side, an option to set automatically, and fields to set the time by hand"><figcaption>Settings → Clock in the web game manager.</figcaption></figure>
+<ul>
+<li><strong>Set automatically</strong> (on by default): whenever the page is opened, the console takes the time from the computer if they are more than 2 seconds apart.</li>
+<li><strong>Set by hand</strong>: type a date and time, if you want the console to show something else. This turns automatic setting off, so it doesn't get changed back.</li>
+<li>The page shows both clocks side by side, how far apart they are, when the time was last set, and whether the clock kept running while the console was off.</li>
+</ul>
+<p>Every time it's set, the new time is also written into the board's clock, so it survives turning the console off.</p>
+<div class="note">Still to check: how accurate the clock is over days, by setting it once and comparing a day later. If the battery and USB are both disconnected, the clock stops and needs setting again the next time you open the web page.</div>
+
+<div class="pn"><a href="2026-11-20-screen-position.html"><small>← Older</small><b>Lining up the picture with the window</b></a><span></span></div></main><footer><div class="wrap"><p>lilvo DS Micro is in development and not available yet. The goal is a production run. Images marked "Render" show the current design. Visits are counted anonymously, with no cookies and no third-party trackers.</p><p>Not affiliated with or endorsed by Nintendo or any other console maker. All trademarks belong to their owners. © 2026 lilvo</p><p>Questions, ideas or press: <a href="mailto:ivan19901126@gmail.com">ivan19901126@gmail.com</a></p></div></footer><script>// anonymous visit counting: no cookies; remembers only where you first came from (on your own device)
+(function(){try{var h=location.hostname;if(!/\.pages\.dev$|lilvo\./.test(h)||navigator.webdriver)return;
+var p=new URLSearchParams(location.search),src=p.get('utm_source'),camp=p.get('utm_campaign');
+if(!src&&document.referrer){try{var r=new URL(document.referrer).hostname.replace(/^www\.|^old\.|^m\./,'');
+if(r!==h){src=/reddit\./.test(r)?'reddit':/google\.|bing\.|duckduckgo\.|baidu\.|yahoo\./.test(r)?'search':/t\.co$|twitter\.|x\.com$/.test(r)?'x':/youtube\./.test(r)?'youtube':/github\./.test(r)?'github':/discord/.test(r)?'discord':r}}catch(e){}}
+var ss=null;try{ss=JSON.parse(sessionStorage.getItem('lv_s')||'null')}catch(e){}
+if(src){ss={src:src,camp:camp};try{sessionStorage.setItem('lv_s',JSON.stringify(ss))}catch(e){}}
+var cur=ss||{src:'direct',camp:null};
+try{if(!localStorage.getItem('lv_first'))localStorage.setItem('lv_first',JSON.stringify(cur))}catch(e){}
+var path=location.pathname.replace(/index\.html$/,'').replace(/\.html$/,'')||'/';
+fetch('/api/hit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:path,src:cur.src,camp:cur.camp}),keepalive:true}).catch(function(){});}catch(e){}})();
+// mobile menu
+(function(){var b=document.querySelector('.menu-btn'),n=document.querySelector('nav');if(!b)return;
+b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+n.querySelectorAll('ul a').forEach(function(a){a.addEventListener('click',function(){n.classList.remove('open');b.setAttribute('aria-expanded','false')})});})();
+// play videos only while visible (saves data and battery on phones); respect reduced motion
+(function(){var vs=document.querySelectorAll('video:not([controls])');var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(still)return;if(!('IntersectionObserver' in window)){vs.forEach(function(v){v.play&&v.play().catch(function(){})});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(x){var v=x.target;if(x.isIntersecting){v.play().catch(function(){})}else{v.pause()}})},{threshold:.25});
+vs.forEach(function(v){io.observe(v)});})();
+</script></body></html>
