@@ -10,7 +10,8 @@
 <p>It also uses the cheaper T113-S3 chip with 128 MB of memory, the one I'd want for production. The only thing it needed was a start-up setting telling the system how much memory there is.</p>
 <h2>A clock with its own power</h2>
 <p>The older boards had a clock too, but it lost power whenever the console was off. So the system had to guess the time from when it was last running, and every time you turned it off, it fell behind.</p>
-<p>On RevE.1 the clock has its own tiny supply from the power chip, which stays on even when the console is off, plus its own crystal. It keeps running while the lid is closed, as long as the battery or USB is connected. The extra drain while off is around 10 µA, which is nothing.</p>
+<p>On RevE.1 the clock has its own tiny supply from the power chip, which stays on even when the console is off. It keeps running while the lid is closed, as long as the battery or USB is connected. The extra drain while off is around 10 µA, which is nothing.</p>
+<p><em>Update, Dec 2026:</em> the board's separate 32 kHz clock crystal turned out not to start on any of my boards. The clock runs on the chip's own internal oscillator instead, and the system corrects its speed in software. After an overnight test (about 10 hours off), it was off by less than a minute.</p>
 <h2>The time on the home screen</h2>
 <figure class="narrow center"><img class="px" src="../images/ui-clock-home.png" alt="The home screen with the time shown at the top centre of the top screen"><figcaption>The time sits at the top of the top screen, between the logo and the battery.</figcaption></figure>
 <p>It's in the shared status bar, so every theme shows it, and so do the settings, battery and other system pages. It's hidden inside games, and it stays hidden until the clock has been set at least once, so you never see a time from 1970.</p>
