@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The top screen that kept cracking — lilvo DS Micro build log</title><meta name="description" content="Twice now the top screen cracked in the same corner. The cause was a tiny mistake in my 3D model of the screen, which hid the problem from every check. Fixed in shell v14.1."><link rel="icon" href="../images/lilvo.svg"><link rel="stylesheet" href="../style.css"></head><body><nav><div class="wrap"><a class="brand" href="../index.html"><img src="../images/lilvo.svg" alt="lilvo"><span>DS Micro</span></a><button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+<ul><li><a href="../index.html#device">Device</a></li><li><a href="../index.html#system">System</a></li><li><a href="../index.html#themes">Themes</a></li><li><a href="../log.html" class="on">Build log</a></li><li><a href="../index.html#follow">Follow</a></li></ul></div></nav>
+<main class="article"><div class="crumbs"><a href="../log.html">Build log</a> / Nov 28 – Dec 5, 2026</div>
+<h1>The top screen that kept cracking</h1><div class="meta"><span>Nov 28 – Dec 5, 2026</span><span class="chip hw">hardware</span></div>
+
+<p class="intro">I carried the prototype with me for a week on a trip and played it every day. On day seven, a vertical band appeared on the right side of the top screen. It wasn't the first time that screen had died.</p>
+<h2>Twice in the same place</h2>
+<p>The first time was during assembly: I pressed hard on the left side of the top screen while closing up the lid, and it stopped working. A new screen fixed it, so it wasn't the cable. This time nothing dramatic happened. It was just in my pocket and in my hands for a week.</p>
+<p>When I looked at the broken screens, both had cracked in the same spot: the corner of the LCD glass at the cable end, right next to the speaker.</p>
+<h2>A check that said everything was fine</h2>
+<p>Every version of the shell goes through an automatic check that looks for any two parts touching where they shouldn't. It always reported zero problems around the screen. The check was right about the model. The model was wrong.</p>
+<p>The screen is three layers: a cover glass on top, the LCD glass in the middle, and the backlight underneath. In my model, the LCD sat neatly inside the cover glass with rounded corners. On the real part, at the cable end, the LCD glass sticks out past the cover glass, and its corners are square.</p>
+<p>The frame inside the lid that holds the screen was shaped around the cover glass. At the cable end, its wall stood 0.3 to 0.7 mm taller than the back of the cover glass, and 1.2 mm at the two corners. On the model that was empty space. On the real thing, that's exactly where the LCD corner is. With normal part tolerances, the frame was pressing on the most fragile part of the screen.</p>
+<p>I found the exact spot on the sample shell: the corner of the frame next to the speaker. It's also where I'd pressed the first time.</p>
+<figure><svg viewBox="0 0 680 250" width="100%" role="img" aria-label="Cross-section of the top screen at the cable end. Before: the frame wall in the lid rises past the cover glass and touches the corner of the LCD glass, which sticks out further. After: the wall is lowered below the cover glass." style="display:block;background:#14161A;border-radius:12px;font-family:Nunito,sans-serif"><text x="170" y="26" fill="#F3F1EC" font-size="15" font-weight="800" text-anchor="middle">Before (v14)</text><rect x="90" y="60" width="230" height="24" fill="#3A3D47"/><text x="316" y="76" fill="#C9C8C2" font-size="11" text-anchor="end">backlight</text><rect x="60" y="84" width="260" height="56" fill="#4b6a8f"/><text x="316" y="117" fill="#F3F1EC" font-size="11" text-anchor="end">LCD glass</text><rect x="84" y="140" width="236" height="44" fill="#9fc3e6" opacity=".55"/><text x="316" y="167" fill="#0E0F12" font-size="11" text-anchor="end">cover glass</text><rect x="36" y="70" width="40" height="130" fill="#FF8A3D" opacity=".85"/><text x="56" y="214" fill="#FF8A3D" font-size="11" text-anchor="middle">frame</text><circle cx="70" cy="90" r="13" fill="none" stroke="#FF5A4F" stroke-width="2.5"/><text x="170" y="238" fill="#FF8A3D" font-size="12" text-anchor="middle">wall reaches the LCD corner</text><text x="510" y="26" fill="#F3F1EC" font-size="15" font-weight="800" text-anchor="middle">After (v14.1)</text><rect x="430" y="60" width="230" height="24" fill="#3A3D47"/><text x="656" y="76" fill="#C9C8C2" font-size="11" text-anchor="end">backlight</text><rect x="400" y="84" width="260" height="56" fill="#4b6a8f"/><text x="656" y="117" fill="#F3F1EC" font-size="11" text-anchor="end">LCD glass</text><rect x="424" y="140" width="236" height="44" fill="#9fc3e6" opacity=".55"/><text x="656" y="167" fill="#0E0F12" font-size="11" text-anchor="end">cover glass</text><rect x="376" y="150" width="40" height="50" fill="#7FD89A" opacity=".85"/><text x="396" y="214" fill="#7FD89A" font-size="11" text-anchor="middle">frame</text><text x="510" y="238" fill="#7FD89A" font-size="12" text-anchor="middle">wall stops below the cover glass</text></svg><figcaption>The cable end of the top screen, cut through, not to scale. The LCD glass sticks out past the cover glass there, so a frame wall built around the cover glass ends up pressing on the LCD.</figcaption></figure>
+<h2>The fix (shell v14.1)</h2>
+<ul>
+<li><strong>Lower the wall at the cable end.</strong> That wall and both corners now stop 0.2 mm below the back of the cover glass. The cover glass is still held on its sides by 0.9 mm, and the LCD now has 0.21 mm of clear space.</li>
+<li><strong>A shallow guide on the lid back.</strong> A low rib, 0.3 mm high, runs around the backlight on the inside of the lid, so the screen still can't slide around.</li>
+<li><strong>No foam</strong>, no other changes. The screen is located by the cover glass, the way it was meant to be.</li>
+<li><strong>The model is fixed too.</strong> The screen model now has the LCD sticking out with square corners, and the check passes against the real shape.</li>
+</ul>
+<p>The bottom screen is the same part. It has never had a problem, but with the corrected model one corner sits close to another part, so I'll watch it on the next samples.</p>
+<div class="note">The lesson for me: an automatic check is only as good as the model it checks. When something breaks twice in the same place, look at the real part first.</div>
+
+<div class="pn"><a href="2026-11-27-clock.html"><small>← Older</small><b>A clock that keeps running</b></a><span></span></div></main><footer><div class="wrap"><p>lilvo DS Micro is in development and not available yet. The goal is a production run. Images marked "Render" show the current design. Visits are counted anonymously, with no cookies and no third-party trackers.</p><p>Not affiliated with or endorsed by Nintendo or any other console maker. All trademarks belong to their owners. © 2026 lilvo</p><p>Questions, ideas or press: <a href="mailto:ivan19901126@gmail.com">ivan19901126@gmail.com</a></p></div></footer><script>// anonymous visit counting: no cookies; remembers only where you first came from (on your own device)
+(function(){try{var h=location.hostname;if(!/\.pages\.dev$|lilvo\./.test(h)||navigator.webdriver)return;
+var p=new URLSearchParams(location.search),src=p.get('utm_source'),camp=p.get('utm_campaign');
+if(!src&&document.referrer){try{var r=new URL(document.referrer).hostname.replace(/^www\.|^old\.|^m\./,'');
+if(r!==h){src=/reddit\./.test(r)?'reddit':/google\.|bing\.|duckduckgo\.|baidu\.|yahoo\./.test(r)?'search':/t\.co$|twitter\.|x\.com$/.test(r)?'x':/youtube\./.test(r)?'youtube':/github\./.test(r)?'github':/discord/.test(r)?'discord':r}}catch(e){}}
+var ss=null;try{ss=JSON.parse(sessionStorage.getItem('lv_s')||'null')}catch(e){}
+if(src){ss={src:src,camp:camp};try{sessionStorage.setItem('lv_s',JSON.stringify(ss))}catch(e){}}
+var cur=ss||{src:'direct',camp:null};
+try{if(!localStorage.getItem('lv_first'))localStorage.setItem('lv_first',JSON.stringify(cur))}catch(e){}
+var path=location.pathname.replace(/index\.html$/,'').replace(/\.html$/,'')||'/';
+fetch('/api/hit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:path,src:cur.src,camp:cur.camp}),keepalive:true}).catch(function(){});}catch(e){}})();
+// mobile menu
+(function(){var b=document.querySelector('.menu-btn'),n=document.querySelector('nav');if(!b)return;
+b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+n.querySelectorAll('ul a').forEach(function(a){a.addEventListener('click',function(){n.classList.remove('open');b.setAttribute('aria-expanded','false')})});})();
+// play videos only while visible (saves data and battery on phones); respect reduced motion
+(function(){var vs=document.querySelectorAll('video:not([controls])');var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(still)return;if(!('IntersectionObserver' in window)){vs.forEach(function(v){v.play&&v.play().catch(function(){})});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(x){var v=x.target;if(x.isIntersecting){v.play().catch(function(){})}else{v.pause()}})},{threshold:.25});
+vs.forEach(function(v){io.observe(v)});})();
+</script></body></html>
