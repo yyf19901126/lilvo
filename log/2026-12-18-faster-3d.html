@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squeezing more out of two small cores — lilvo DS Micro build log</title><meta name="description" content="A night of measuring where the time goes in DS emulation on the T113. One change made Pokémon White 2 go from 55 to a steady 60 fps. Here&#x27;s what worked, what didn&#x27;t, and what&#x27;s next."><link rel="icon" href="../images/lilvo.svg"><link rel="stylesheet" href="../style.css"></head><body><nav><div class="wrap"><a class="brand" href="../index.html"><img src="../images/lilvo.svg" alt="lilvo"><span>DS Micro</span></a><button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+<ul><li><a href="../index.html#device">Device</a></li><li><a href="../index.html#system">System</a></li><li><a href="../index.html#themes">Themes</a></li><li><a href="../log.html" class="on">Build log</a></li><li><a href="../index.html#follow">Follow</a></li></ul></div></nav>
+<main class="article"><div class="crumbs"><a href="../log.html">Build log</a> / Dec 17 – 18, 2026</div>
+<h1>Squeezing more out of two small cores</h1><div class="meta"><span>Dec 17 – 18, 2026</span><span class="chip sw">software</span></div>
+
+<p class="intro">2D DS games already ran at full speed on DS Micro. 3D games were the weak spot: Pokémon White 2 hovered around 55 fps in the overworld, and heavier games dropped further. The chip is a dual-core Cortex-A7 at 1.2 GHz, the same one I want to ship, so instead of hoping for faster hardware I spent a night finding out exactly where the time goes.</p>
+<h2>First, a way to measure</h2>
+<p>Feel isn't enough when the differences are a few percent. So I built a small benchmark page into the console's web manager:</p>
+<ul>
+<li>It loads the same save state every time, so every run starts from the identical moment in the game.</li>
+<li>It can press buttons on exact frames (for example: hold B and run in circles), so runs are repeatable.</li>
+<li>It reports milliseconds per frame, how long each part takes, which threads are waiting on which, and how many frames actually contain new 3D.</li>
+<li>It takes a checksum of both screens every 20 frames. If a change gives the same checksums, the picture is pixel-for-pixel identical.</li>
+</ul>
+<p>Two runs of the same setup came out within about 1% of each other, good enough to trust small differences. Everything below is measured on the RevE.1 board with frame skipping turned off, so the numbers show raw emulation speed.</p>
+<h2>What I found</h2>
+<p>The DS draws its 3D on a separate thread, which on a dual-core chip runs on the second core. At the end of every frame, the main thread stopped and waited for the 3D thread to finish, about 3.4 ms per frame in White 2.</p>
+<p>The interesting part: many DS games, including Pokémon, only draw a new 3D picture every second frame (some every fourth). On the frames in between there's nothing new to wait for, yet the main thread still stopped.</p>
+<figure><svg viewBox="0 0 800 330" width="100%" role="img" aria-label="Timeline of two frames before and after update 99. Before, the main thread stops and waits for the 3D thread at the end of every frame, even on frames where no new 3D picture is needed. After, it only waits when the next frame actually needs the new 3D picture." style="display:block;background:#14161A;border-radius:12px;font-family:Nunito,sans-serif"><text x="16" y="24" fill="#F3F1EC" font-size="14" font-weight="800">Before</text><text x="16" y="57" fill="#C9C8C2" font-size="12">main thread</text><text x="16" y="97" fill="#C9C8C2" font-size="12">3D thread</text><rect x="150.0" y="40" width="220.8" height="26" rx="4" fill="#9aa0a8"/><text x="260.4" y="57" fill="#14161A" font-size="11" font-weight="700" text-anchor="middle">game + 2D</text><rect x="370.8" y="40" width="81.6" height="26" rx="4" fill="#FF5A4F"/><text x="411.6" y="57" fill="#14161A" font-size="11" font-weight="700" text-anchor="middle">wait</text><rect x="452.4" y="40" width="220.8" height="26" rx="4" fill="#9aa0a8"/><text x="562.8" y="57" fill="#14161A" font-size="11" font-weight="700" text-anchor="middle">game + 2D</text><rect x="673.2" y="40" width="81.6" height="26" rx="4" fill="#FF5A4F"/><text x="714.0" y="57" fill="#14161A" font-size="11" font-weight="700" text-anchor="middle">wait</text><rect x="164.4" y="80" width="288.0" height="26" rx="4" fill="#6FA8DC"/><text x="308.4" y="97" fill="#14161A" font-size="11" font-weight="700" text-anchor="middle">draw 3D</text><text x="150.0" y="130" fill="#8A8B94" font-size="11">frame 1 (new 3D picture)</text><text x="452.4" y="130" fill="#8A8B94" font-size="11">frame 2 (no new 3D) — still waits</text><text x="16" y="184" fill="#F3F1EC" font-size="14" font-weight="800">After (update 99)</text><text x="16" y="217" fill="#C9C8C2" font-size="12">main thread</text><text x="16" y="257" fill="#C9C8C2" font-size="12">3D thread</text><rect x="150.0" y="200" width="220.8" height="26" rx="4" fill="#9aa0a8"/><text x="260.4" y="217" fill="#14161A" font-size="11" font-weight="700" text-anchor="middle">game + 2D</text><rect x="370.8" y="200" width="220.8" height="26" rx="4" fill="#9aa0a8"/><text x="481.2" y="217" fill="#14161A" font-size="11" font-weight="700" text-anchor="middle">game + 2D</text><rect x="164.4" y="240" width="348.0" height="26" rx="4" fill="#6FA8DC"/><text x="338.4" y="257" fill="#14161A" font-size="11" font-weight="700" text-anchor="middle">draw 3D (more time)</text><text x="150.0" y="290" fill="#8A8B94" font-size="11">frame 1</text><text x="370.8" y="290" fill="#8A8B94" font-size="11">frame 2 starts right away</text></svg><figcaption>Simplified, with made-up but realistic lengths. In a game that draws a new 3D picture every other frame, the main thread no longer stops on the frames that don't need it, and the 3D thread gets almost two frames to finish.</figcaption></figure>
+<h2>The fix: only wait when it matters (update 99)</h2>
+<p>Update 99 makes the emulator skip that wait when the next frame doesn't need a new 3D picture, and wait only right before the picture is actually used. A save or a quick load always waits first, so nothing half-drawn ends up in a save. It's a small add-on that changes when the waiting happens; the emulator itself is untouched, and it can be switched off with one line in the config file.</p>
+<figure><img src="../images/perf-ms-per-frame.png" alt="Bar chart of milliseconds per frame before and after update 99: Pokémon White 2 15.7 to 12.7, Final Fantasy IV 10.7 to 9.9, Mario Kart DS 14.8 to 14.9"><figcaption>Emulation time per frame from the benchmark, same save state and same button presses before and after. (19% less time per frame means 24% more frames per second.) The benchmark counts emulation only; in normal play, showing the picture and playing the sound add a bit on top, which is why Mario Kart lands at about 55 fps.</figcaption></figure>
+<table>
+<tr><th></th><th>Before</th><th>After</th></tr>
+<tr><td>White 2, field, running: time per frame</td><td>15.7 ms</td><td>12.7 ms (24% faster)</td></tr>
+<tr><td>White 2, normal play</td><td>54.8 fps</td><td><strong>60.0 fps</strong></td></tr>
+<tr><td>White 2, main thread waiting on 3D</td><td>3.4 ms per frame</td><td>0.02 ms</td></tr>
+<tr><td>Final Fantasy IV battle (new 3D every 4th frame)</td><td>10.7 ms</td><td>9.9 ms (already 60 fps, now with more headroom)</td></tr>
+<tr><td>Mario Kart DS (new 3D every frame)</td><td>14.8 ms</td><td>14.9 ms (no change, as expected)</td></tr>
+</table>
+<p>The screen checksums matched exactly in every scene I tested, so the picture is the same as before, just sooner. After the numbers, I played every DS game I have with it. Pokémon was clearly smoother and nothing broke, so it became update 99.</p>
+<p>One known difference: if a game changes only a texture on a frame without drawing new 3D, the change shows up one frame later. I haven't seen it happen in any game so far.</p>
+<h2>What didn't help</h2>
+<ul>
+<li><strong>Pinning threads to cores.</strong> I tried six different ways of assigning the main thread, the 3D thread and the system services to the two cores. The best and worst were less than 1% apart. Linux was already doing fine.</li>
+<li><strong>Frame skipping as a fix for slow 3D.</strong> Skipping frames only saves the drawing; on the hardest scenes it can even show fewer frames.</li>
+</ul>
+<h2>Where the rest of the time goes</h2>
+<p>Mario Kart DS draws new 3D every single frame, so there's nothing to skip: it's simply about 31 ms of work per frame spread over two cores. To see how much was left elsewhere, I ran a "ceiling test": what if showing the picture, or playing the sound, cost nothing at all?</p>
+<figure><img src="../images/perf-ceiling.png" alt="Mario Kart DS frames per second: 54.8 as it is, 58.3 if the display cost nothing, 56.8 if sound cost nothing, 58.9 if both cost nothing"><figcaption>Mario Kart DS in normal play without frame skipping. These are upper limits, not things I can fully reach.</figcaption></figure>
+<p>So the display path is worth up to about 6%, sound about 4%. Not huge, but real. There's also a small catch I found along the way: when a game runs just below full speed, the emulator's audio safety net kicks in and causes occasional stalls. With automatic frame skipping on, as in normal use, it barely happens.</p>
+<h2>What's next (parked for now)</h2>
+<ul>
+<li><strong>Zero-copy display:</strong> let the emulator draw straight into the display service's memory instead of copying 392 KB every frame. About 5%.</li>
+<li><strong>Lighter sound processing</strong> on the second core, and taming that audio safety net.</li>
+<li><strong>16-bit color</strong> all the way through, so less converting per frame.</li>
+<li><strong>Overclocking</strong> from 1.2 to about 1.4 GHz, roughly 15%, but with heat, battery and stability to check. Only after the software ideas are used up.</li>
+</ul>
+<div class="note">For now the gain from update 99 is enough: the Pokémon games feel properly smooth, and 2D games were already at full speed. Mario Kart DS stays playable with automatic frame skipping. I'll come back to the list above later.</div>
+
+<div class="pn"><a href="2026-12-09-three-hinges.html"><small>← Older</small><b>Three hinges, one lid</b></a><span></span></div></main><footer><div class="wrap"><p>lilvo DS Micro is in development and not available yet. The goal is a production run. Images marked "Render" show the current design. Visits are counted anonymously, with no cookies and no third-party trackers.</p><p>Not affiliated with or endorsed by Nintendo or any other console maker. All trademarks belong to their owners. © 2026 lilvo</p><p>Questions, ideas or press: <a href="mailto:ivan19901126@gmail.com">ivan19901126@gmail.com</a></p></div></footer><script>// anonymous visit counting: no cookies; remembers only where you first came from (on your own device)
+(function(){try{var h=location.hostname;if(!/\.pages\.dev$|lilvo\./.test(h)||navigator.webdriver)return;
+var p=new URLSearchParams(location.search),src=p.get('utm_source'),camp=p.get('utm_campaign');
+if(!src&&document.referrer){try{var r=new URL(document.referrer).hostname.replace(/^www\.|^old\.|^m\./,'');
+if(r!==h){src=/reddit\./.test(r)?'reddit':/google\.|bing\.|duckduckgo\.|baidu\.|yahoo\./.test(r)?'search':/t\.co$|twitter\.|x\.com$/.test(r)?'x':/youtube\./.test(r)?'youtube':/github\./.test(r)?'github':/discord/.test(r)?'discord':r}}catch(e){}}
+var ss=null;try{ss=JSON.parse(sessionStorage.getItem('lv_s')||'null')}catch(e){}
+if(src){ss={src:src,camp:camp};try{sessionStorage.setItem('lv_s',JSON.stringify(ss))}catch(e){}}
+var cur=ss||{src:'direct',camp:null};
+try{if(!localStorage.getItem('lv_first'))localStorage.setItem('lv_first',JSON.stringify(cur))}catch(e){}
+var path=location.pathname.replace(/index\.html$/,'').replace(/\.html$/,'')||'/';
+fetch('/api/hit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:path,src:cur.src,camp:cur.camp}),keepalive:true}).catch(function(){});}catch(e){}})();
+// mobile menu
+(function(){var b=document.querySelector('.menu-btn'),n=document.querySelector('nav');if(!b)return;
+b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+n.querySelectorAll('ul a').forEach(function(a){a.addEventListener('click',function(){n.classList.remove('open');b.setAttribute('aria-expanded','false')})});})();
+// play videos only while visible (saves data and battery on phones); respect reduced motion
+(function(){var vs=document.querySelectorAll('video:not([controls])');var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(still)return;if(!('IntersectionObserver' in window)){vs.forEach(function(v){v.play&&v.play().catch(function(){})});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(x){var v=x.target;if(x.isIntersecting){v.play().catch(function(){})}else{v.pause()}})},{threshold:.25});
+vs.forEach(function(v){io.observe(v)});})();
+</script></body></html>
