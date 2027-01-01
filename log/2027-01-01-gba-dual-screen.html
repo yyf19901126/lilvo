@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GBA games, now on two screens — lilvo DS Micro build log</title><meta name="description" content="Many GBA games keep a map, a status page or a race overview one button press away. DS Micro now shows that page live on the bottom screen while you play. A day of building it, in screenshots."><link rel="icon" href="../images/lilvo.svg"><link rel="stylesheet" href="../style.css"></head><body><nav><div class="wrap"><a class="brand" href="../index.html"><img src="../images/lilvo.svg" alt="lilvo"><span>DS Micro</span></a><button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+<ul><li><a href="../index.html#device">Device</a></li><li><a href="../index.html#system">System</a></li><li><a href="../index.html#themes">Themes</a></li><li><a href="../log.html" class="on">Build log</a></li><li><a href="../index.html#follow">Follow</a></li></ul></div></nav>
+<main class="article"><div class="crumbs"><a href="../log.html">Build log</a> / Jan 1, 2027</div>
+<h1>GBA games, now on two screens</h1><div class="meta"><span>Jan 1, 2027</span><span class="chip sw">software</span></div>
+
+<p class="intro">GBA games were made for one screen, so they hide a lot behind the pause button: the map, your party, the course overview. DS Micro has a second screen sitting right there. On New Year's Day I spent the whole day teaching it to show that page live on the bottom screen while the game runs on top. This post is a day of development, mostly in screenshots from the test builds.</p>
+<h2>First try: draw it myself</h2>
+<p>The first build read the game's memory and drew its own info pages for one strategy game. It ran at full speed on the console, but it looked basic, and each game would need its own pages drawn by hand. That doesn't scale to hundreds of games.</p>
+<figure class="narrow center"><img class="px" src="../images/gbads-x1.png" alt="Test build 1 running a strategy RPG: the map on the top screen, a hand-drawn unit info page on the bottom"><figcaption>Build 1: the game on top, a hand-made info page below. Worked, but one game at a time.</figcaption></figure>
+<h2>The better idea: let the game draw it</h2>
+<p>An open-source project called <a href="https://github.com/kyannon/gba-ds" target="_blank" rel="noopener">GBA DS</a> had already solved the hard part for about 150 games. Its trick: run a second, silent copy of the same game in the background, keep it in sync with the one you're playing, and have it open the map or status page. Whatever that copy shows goes on the second screen.</p>
+<p>That means the bottom screen shows <strong>the game's own pages</strong>, at the game's own 240×160 resolution. It fits DS Micro's 256×192 screens 1:1, with no redrawn art and no blurry scaling. I use that project's game data and connected it to the faster GBA emulator DS Micro already uses. The background copy runs on the second CPU core, so the game you're playing is left alone. If the background copy ever crashes, it restarts on its own. After three crashes the bottom screen goes back to the normal buttons, and the game keeps running.</p>
+<h2>How it works for you</h2>
+<p>There's nothing to switch on. Supported games get a small <strong>DS</strong> badge in the game list, in every theme:</p>
+<figure><img src="../images/gbads-badges.jpg" alt="The Game Boy Advance game list in seven themes, with a DS badge next to supported games"><figcaption>The DS badge in all seven themes.</figcaption></figure>
+<p>In a supported game, <strong>swipe left or right on the bottom screen</strong> to switch between the game's second screen and the usual button panel (save, load, quit, hold for 2×). A small tab on the edge of the panel reminds you the other page is there.</p>
+<figure><img class="px" src="../images/gbads-panel.png" alt="The in-game button panel in four themes, with a small DS tab on the right edge"><figcaption>The button panel with its DS tab on the right edge.</figcaption></figure>
+<p>The web game manager has a new <strong>DS library</strong> page. It lists which games on your card are supported and what each one shows, plus a searchable list of every supported game. You add games the usual way. If a game is in the library, it gets the badge by itself.</p>
+<figure><img src="../images/gbads-library.jpg" alt="The DS library page of the web game manager: a short explanation, three supported games on the SD card, and a searchable list of all supported games"><figcaption>DS library in the web game manager (early design, with test data).</figcaption></figure>
+<h2>Splitting one screen into two</h2>
+<p>Some games don't have a separate page. Instead they keep a status bar or overview on the main screen: lap times, the course map, the score. For these, DS Micro moves that part down to the bottom screen and leaves the top screen clean.</p>
+<p>Mario Kart was the hard test. It switches display modes halfway through each frame: one mode for the sky, another for the track. So my first version never spotted the right moment, and the bottom screen stayed empty. Now the emulator takes a snapshot of the display settings at the exact line where the picture finishes, and all the checks read that snapshot.</p>
+<figure><img src="../images/gbads-kart.jpg" alt="Four pairs of screens from a kart racing game: the race on top with lap times and course map below, the results table below, a beach course, and on the right the single-screen original after swiping away"><figcaption>Race view on top, lap times and course map below. Far right: after swiping back to the buttons, the top screen is the untouched original again.</figcaption></figure>
+<p>A tennis game was harder: its court is one tall picture that scrolls, so I join the two halves across both screens. A role-playing game shows its region map below while you walk around town.</p>
+<figure><img src="../images/gbads-tennis.jpg" alt="A tennis game with the court split across both screens and the score below, and a role-playing game with the town on top and the region map below"><figcaption>Left: the court spread over both screens, score at the bottom. Right: the region map stays open below.</figcaption></figure>
+<h2>One rule I won't bend</h2>
+<p><strong>Swipe back to the buttons, and the top screen must be exactly the original game.</strong> Not close, the same pixels. Every new trick has to pass the same test before it goes out. I play the same button presses frame by frame twice, once in plain single-screen mode and once with two screens and a swipe back, and compare every pixel. The last round used 9 real games, 2 random button sequences each and 3 swipes per run: 54 runs, zero differences from the first frame after the swipe.</p>
+<h2>A frame for the 1:1 picture</h2>
+<p>A GBA picture shown at its real pixel size leaves a border on DS Micro's screens. Instead of empty black, there's now a <strong>Frame</strong> option, the default for GBA games: 8 pixels left, right and above, and a label underneath. The same frame goes on both screens. I tried eight looks and picked the first one, black glass.</p>
+<figure><img src="../images/gbads-frames.jpg" alt="Four frame styles around the same race screens: black glass, brushed graphite, purple and navy with a silver edge"><figcaption>Four of the eight frame styles I tried. The first one, black glass, won.</figcaption></figure>
+<p>The screen options for GBA are now Frame → Original → Fit → Full screen.</p>
+<h2>Where it stands</h2>
+<ul>
+<li><strong>132 games</strong> are in the library so far. Some show a page that the game keeps one button press away. Others get their status bar moved to the bottom screen.</li>
+<li>Extra cost on the PC test setup: about 1–2 ms per frame. The heaviest game I tried went from 10.9 to 12.6 ms, still around 58 fps. I'll check that on the console.</li>
+<li>Kart racing, tennis and the role-playing game are confirmed on the real console. The latest build, tested with 9 more real games on the PC, is next.</li>
+<li>Known gap: if you load a save state in the middle of a level in a couple of games, the bottom screen's background only comes back at the next level.</li>
+<li>Pinball games, with their tall two-screen tables, still need work.</li>
+</ul>
+<div class="note">I'll only mark games as supported once they've actually been tried. When this is ready it comes as a regular system update, no setup needed: put your games on the card and the ones that can use two screens will.</div>
+
+<div class="pn"><a href="2026-12-18-faster-3d.html"><small>← Older</small><b>Squeezing more out of two small cores</b></a><span></span></div></main><footer><div class="wrap"><p>lilvo DS Micro is in development and not available yet. The goal is a production run. Images marked "Render" show the current design. Visits are counted anonymously, with no cookies and no third-party trackers.</p><p>Not affiliated with or endorsed by Nintendo or any other console maker. All trademarks belong to their owners. © 2026 lilvo</p><p>Questions, ideas or press: <a href="mailto:ivan19901126@gmail.com">ivan19901126@gmail.com</a></p></div></footer><script>// anonymous visit counting: no cookies; remembers only where you first came from (on your own device)
+(function(){try{var h=location.hostname;if(!/\.pages\.dev$|lilvo\./.test(h)||navigator.webdriver)return;
+var p=new URLSearchParams(location.search),src=p.get('utm_source'),camp=p.get('utm_campaign');
+if(!src&&document.referrer){try{var r=new URL(document.referrer).hostname.replace(/^www\.|^old\.|^m\./,'');
+if(r!==h){src=/reddit\./.test(r)?'reddit':/google\.|bing\.|duckduckgo\.|baidu\.|yahoo\./.test(r)?'search':/t\.co$|twitter\.|x\.com$/.test(r)?'x':/youtube\./.test(r)?'youtube':/github\./.test(r)?'github':/discord/.test(r)?'discord':r}}catch(e){}}
+var ss=null;try{ss=JSON.parse(sessionStorage.getItem('lv_s')||'null')}catch(e){}
+if(src){ss={src:src,camp:camp};try{sessionStorage.setItem('lv_s',JSON.stringify(ss))}catch(e){}}
+var cur=ss||{src:'direct',camp:null};
+try{if(!localStorage.getItem('lv_first'))localStorage.setItem('lv_first',JSON.stringify(cur))}catch(e){}
+var path=location.pathname.replace(/index\.html$/,'').replace(/\.html$/,'')||'/';
+fetch('/api/hit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({path:path,src:cur.src,camp:cur.camp}),keepalive:true}).catch(function(){});}catch(e){}})();
+// mobile menu
+(function(){var b=document.querySelector('.menu-btn'),n=document.querySelector('nav');if(!b)return;
+b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+n.querySelectorAll('ul a').forEach(function(a){a.addEventListener('click',function(){n.classList.remove('open');b.setAttribute('aria-expanded','false')})});})();
+// play videos only while visible (saves data and battery on phones); respect reduced motion
+(function(){var vs=document.querySelectorAll('video:not([controls])');var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(still)return;if(!('IntersectionObserver' in window)){vs.forEach(function(v){v.play&&v.play().catch(function(){})});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(x){var v=x.target;if(x.isIntersecting){v.play().catch(function(){})}else{v.pause()}})},{threshold:.25});
+vs.forEach(function(v){io.observe(v)});})();
+</script></body></html>
